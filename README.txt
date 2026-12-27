@@ -1,4 +1,4 @@
-OPUS 2.0 — Studio éditorial
+OPUS 2.1 — Studio éditorial
 =================================
 Application web statique, sans dépendance, conçue pour smartphone, tablette
 (portrait et paysage) et ordinateur. Données locales uniquement.
@@ -80,3 +80,19 @@ NOUVEAUTÉS V2 — OPUS
   publiée, déposez les fichiers v2 dans son dépôt existant et sauvegardez au
   préalable ; rechargez si nécessaire, ou réinstallez l'icône PWA.
 - Le programme personnel est fourni séparément ; ne pas le rendre public.
+
+NOUVEAUTÉS 2.1
+- Le programme personnel contient désormais 40 fiches avec script ou trame,
+  parmi les 44 fiches (43 publications principales + pilote bonus).
+  Les textes retrouvés partiellement sont explicitement reconstitués ;
+  les trames du guide de tournage ne sont pas des scripts oraux définitifs.
+  Quatre épisodes dont aucun brouillon rédigé n'a été retrouvé restent à écrire.
+- Dans Données > Compléter les champs vides (JSON), choisir le programme
+  privé actualisé. L'aperçu indique les fiches ajoutées et complétées.
+  Les champs de texte déjà renseignés ne sont jamais modifiés. Les dates,
+  étapes, checklists, statistiques et ordre des fiches existantes sont conservés.
+  Le rapprochement se fait par série et titre ; contrôler les doublons en cas
+  de renommage. Ne pas utiliser « Restaurer (remplacer) » pour enrichir une
+  base où des modifications personnelles ont été effectuées.
+- Filtre Script / trame dans le catalogue et indication sur chaque fiche.
+- Les précédentes sauvegardes JSON restent compatibles.

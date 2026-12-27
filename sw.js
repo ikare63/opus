@@ -1,6 +1,6 @@
 // Les caches sont isolés par application et par URL d’installation.
 const PREFIX='opus:'+self.registration.scope+':';
-const CACHE=PREFIX+'v2.0.0';
+const CACHE=PREFIX+'v2.1.0';
 const FILES=["./", "./index.html", "./style.css", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./seed.js", "./app.js"];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(new URL(f,self.registration.scope),{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(PREFIX)&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
