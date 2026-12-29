@@ -128,3 +128,10 @@ html[data-theme="dark"] {
   #toast{background:var(--nb-ink);color:#fff;border-radius:1px}
   #toast.error{background:#923d2f}
 }
+
+#opusGithubSync{position:relative;padding-right:24px}
+#opusGithubSync::after{content:"";position:absolute;right:8px;top:50%;width:8px;height:8px;border-radius:50%;background:#c78d28;transform:translateY(-50%)}
+#opusGithubSync[data-sync-state="ok"]::after{background:#218a4b}
+#opusGithubSync[data-sync-state="error"]::after{background:#b53b32}
+#opusGithubSync[data-sync-state="offline"]::after{background:#777}
+#opusGithubSync[data-sync-state="busy"]::after{background:#316bb8}

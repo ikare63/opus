@@ -58,7 +58,7 @@ function mergeStates(base,incoming,enrich=false){
  return {state:next,seriesAdded,added,skipped,conflicts,enriched,fieldsFilled};
 }
 function toast(t,error=false){let el=$('#toast');el.textContent=t;el.className=error?'error':'';el.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.hidden=true,4500)}
-function persist(next,msg){try{localStorage.setItem(STORE,JSON.stringify(next));state=next;storageOK=true;render();if(msg)toast(msg);return true}catch(e){console.error(e);toast('Enregistrement impossible. Les données précédentes sont conservées.',true);return false}}
+function persist(next,msg){try{localStorage.setItem(STORE,JSON.stringify(next));state=next;storageOK=true;bgSync?.mark();render();if(msg)toast(msg);return true}catch(e){console.error(e);toast('Enregistrement impossible. Les données précédentes sont conservées.',true);return false}}
 function mutate(fn,msg){let n=structuredClone(state);fn(n);return persist(n,msg)}
 const ep=id=>state.episodes.find(e=>e.id===id);
 const series=id=>state.series.find(s=>s.id===id);
@@ -100,7 +100,7 @@ function render(){planPreview=null;$('#nav').innerHTML=NAV.map(([p,s,l])=>'<butt
  if(page==='calendrier')h=calendar();
  if(page==='planning')h=planning();
  if(page==='series')h=heading('Séries','Créez vos collections éditoriales.',btn('add-series','+ Série','','primary'))+'<div class="grid-cards">'+(state.series.length?state.series.map(s=>'<article class="panel institution"><div class="line">'+dot(s.id)+badge(state.episodes.filter(e=>e.series===s.id).length+' fiche(s)')+'</div><h3>'+esc(s.name)+'</h3><div class="actions">'+btn('filter-series','Épisodes',s.id)+btn('edit-series','Modifier',s.id)+'</div></article>').join(''):'<div class="panel empty">Aucune série. Ajoutez-en une ou importez les données initiales.</div>')+'</div>';
- if(page==='donnees')h=heading('Données et paramètres','Toutes vos données restent locales, sauf export volontaire.')+panel('Sauvegardes','<p>Exportez les fiches, séries, checklists et statistiques dans un fichier JSON. « Compléter les champs vides » ajoute les nouveaux épisodes et remplit les champs de texte encore vides, dont les scripts, sans modifier un texte existant, les dates, les étapes, les checklists ou les statistiques. Une restauration remplace l’ensemble des données actuelles.</p><div class="actions">'+btn('backup','Sauvegarder JSON','','primary')+btn('enrich','Compléter les champs vides (JSON)','', 'primary')+btn('merge','Ajouter / fusionner un JSON')+btn('import','Restaurer (remplacer)')+btn('csv-all','Exporter tous les épisodes CSV')+btn('ics','Exporter agenda .ics')+'</div>')+panel('Installation','<p class="note">Sur Android, ouvrez le site HTTPS dans Chrome, puis « Installer l’application » ou « Ajouter à l’écran d’accueil ». Premier chargement en ligne nécessaire. Pas de synchronisation automatique.</p>'+btn('install','Installer')+'<p class="note">Les visuels sont référencés par nom de fichier ou lien : pas de copie des photos et vidéos dans la base. N’envoyez jamais la sauvegarde privée vers un dépôt GitHub public.</p>');
+ if(page==='donnees')h=heading('Données et paramètres','Données locales et sauvegardes GitHub privées facultatives.')+panel('Sauvegardes','<p>Exportez les fiches, séries, checklists et statistiques dans un fichier JSON. « Compléter les champs vides » ajoute les nouveaux épisodes et remplit les champs de texte encore vides, dont les scripts, sans modifier un texte existant, les dates, les étapes, les checklists ou les statistiques. Une restauration remplace l’ensemble des données actuelles.</p><div class="actions">'+btn('backup','Sauvegarder JSON','','primary')+btn('enrich','Compléter les champs vides (JSON)','', 'primary')+btn('merge','Ajouter / fusionner un JSON')+btn('import','Restaurer (remplacer)')+btn('csv-all','Exporter tous les épisodes CSV')+btn('ics','Exporter agenda .ics')+'</div>')+panel('Installation','<p class="note">Sur Android, ouvrez le site HTTPS dans Chrome, puis « Installer l’application » ou « Ajouter à l’écran d’accueil ». Premier chargement en ligne nécessaire. Pas de synchronisation automatique.</p>'+btn('install','Installer')+'<p class="note">Les visuels sont référencés par nom de fichier ou lien : pas de copie des photos et vidéos dans la base. N’envoyez jamais la sauvegarde privée vers un dépôt GitHub public.</p>');
  $('#content').innerHTML=h;updateResults();if(!storageOK)$('#content').insertAdjacentHTML('afterbegin','<div class="notice">Attention : stockage local illisible ou inaccessible. Sauvegardez vos données et vérifiez le navigateur.</div>');
 }
 function go(p){if(NAV.some(a=>a[0]===p)){page=p;location.hash=p;render();window.scrollTo(0,0)}}
@@ -161,3 +161,18 @@ function install(){if(installPrompt){installPrompt.prompt();installPrompt=null;$
 function connection(){$('#connection').textContent=navigator.onLine?'● En ligne':'● Hors ligne'}
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;$('#install').hidden=false});$('#install').addEventListener('click',install);window.addEventListener('online',connection);window.addEventListener('offline',connection);window.addEventListener('storage',e=>{if(e.key===STORE&&e.newValue&&!editing){try{state=validateState(JSON.parse(e.newValue));render()}catch{}}});
 connection();let path=location.hash.slice(1);if(NAV.some(a=>a[0]===path))page=path;render();if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(e=>console.warn(e));
+
+
+// Moteur commun : état propre à l'application, transport et conflits partagés.
+var bgSync=window.BGSync?.create({
+ id:'opus',name:'Opus',button:'#opusGithubSync',config:()=>({owner:location.hostname.endsWith(".github.io")?location.hostname.split(".")[0]:"ikare63",repo:"data",branch:"main",path:"opus.json"}),
+ snapshot:()=>JSON.stringify(state),validate:d=>validateState(d),nonempty:d=>!!(d.episodes?.length||d.series?.length),
+ flush:async text=>{localStorage.setItem(STORE,text)},
+ apply:async (doc,before)=>{const prior=state;
+ try{state=validateState(doc);const txt=JSON.stringify(state);localStorage.setItem(STORE,txt);render();return txt}
+ catch(e){state=prior;throw e}},
+ hasEditor:()=>$("#modal").open||dirty,
+ onSync:({config,sha,commit,at,dirty})=>{if(!dirty)toast("Opus · GitHub à jour");}
+});
+
+$("#opusGithubSync").addEventListener("click",()=>bgSync?bgSync.open():toast("Module GitHub indisponible",true));if(storageOK)bgSync?.start();
